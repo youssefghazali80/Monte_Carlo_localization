@@ -20,15 +20,19 @@ def sample_motion_model_odometry(pose_t_1, u_t, alpha):
     rot1, trans, rot2 = u_t
 
     ##STUDENT_CODE #TODO Q1: Compute x_t, y_t and theta_t
+    # Calculate the new input values including the noise sampling.
+    Srot1  = rot1 +  get_sample(alpha[0] * np.abs(rot1)  + alpha[1] * np.abs(trans) )
+    Strans = trans + get_sample(alpha[2] * np.abs(trans) + alpha[3] * (  np.abs(rot1) + np.abs(rot2)  ) )
+    Srot2  = rot2 +  get_sample(alpha [0] * np.abs(rot2) + alpha[1] * np.abs(trans) )
 
-    # Compute 
-    x_t =  pose_t_1[0] + trans * np.cos( pose_t_1 [2] +  rot1)
-
+    # Calculate the new pose of the robot based on the new inputs 
+    x_t = pose_t_1[0] + Strans * np.cos(pose_t_1[2] + Srot1)
+    y_t = pose_t_1[1] + Strans * np.sin(pose_t_1[2] + Srot1)
+    theta_t = pose_t_1[2] + Srot1 + Srot2
+    theta_t = (theta_t + np.pi) % (2 * np.pi) - np.pi
     # For this task (compared to EX03) you have been already given the rot1, trans and rot2 components.
 
     # Please follow the notation of the lecture -> The variance is a sum of absolute values not squares!
-
-
 
 
     ##END_STUDENT_CODE
@@ -46,23 +50,43 @@ def compute_weights(
 
 
     # Filter sensor readings that do not lie within max_range
+    # Create weights numpy array to save the weight of each beam.
+    weights = np.zeros((z_obs[1,:].shape))
+    max_range_mask = z_obs[1,:] > max_range
+    weights[max_range_mask] = 1  
 
     # Transform observation to gridmap coordinates
 
-    z_in_map = ranges2cells()
+    z_in_map = ranges2cells(z_obs[1,:],z_obs[0,:], x_pose,gridmap,map_res)
+
 
     # Count beams that land outside the map
 
+    # Get the size of the map.
+    height, width = gridmap.shape
+    # Generate a mask where the observation are outside the maps.
+    outside_map_mask  = (z_in_map[0,:] >= width) | (z_in_map[0,:] < 0)   | (z_in_map[1,:] >= height) |  (z_in_map[1,:] < 0)
+    # Making sure that we don't apply the p_outside probability to ranges bigger than the maximum range
+    outside_map_mask = outside_map_mask & (~max_range_mask)
+    
     # Compute probabilty for those outside beam occurences.
-
+    weights[outside_map_mask] =  p_outside
     # Give all of them the same weight of p_outside
 
     # Obtain probabilties from beams that end (i,j) within the gridmap
+    # Create  a mask where the weight is still zero (The in map particles).
+    valid_mask = weights == 0
+    
+    # 2. Lookup all valid beams at once
+    # Notice we pass the arrays (masks) directly into the brackets!
+    weights[valid_mask] = likelihood_map[z_in_map[1, valid_mask], z_in_map[0, valid_mask]]
 
-    p_ij = likelihood_map[i,j]
+        
+
 
     # Compute final weight by combining both subsets of beams.
-
+    # Assuming 'weights' is your array of individual beam probabilities
+    weight= np.prod(weights)
 
 
 
