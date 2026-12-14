@@ -11,6 +11,7 @@ import os
 import pickle
 import timeit
 import inspect
+from pathlib import Path
 
 POINTSIZE_TRESHHOLDS = [(50, 10), (500, 2), (5000, 0.5)]
 TODO = None
@@ -661,12 +662,9 @@ def plot_parallelization_comparison(
     noise = [0.1, 0.1, 0.1, 0.1]
     odom = [0.0, 0.1, 1.0]
 
-    data = pickle.load(
-        open(
-            "/home/lobmaier/TEACHING/exercises-sse/2025/ex06-monte-carlo-localization/solution/dataset_mit_csail.p",
-            "rb",
-        )
-    )
+    dataset_path = Path(__file__).resolve().parent / "dataset_mit_csail.p"
+    with dataset_path.open("rb") as dataset_file:
+        data = pickle.load(dataset_file)
     gridmap = 255 - data["img_map"]
     likelihood_map = data["likelihood_map"]
     odom = data["odom"][:tsteps]
