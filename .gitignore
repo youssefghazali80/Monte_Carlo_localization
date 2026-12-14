@@ -1,0 +1,21 @@
+# Python bytecode and local environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Local tooling
+.ipynb_checkpoints/
+.pytest_cache/
+.coverage
+htmlcov/
+.DS_Store
+Thumbs.db
+
+# Localization visualization output
+MCL_p=*.gif
+VectorizedMCL_p=*.gif
+FINAL_STATE_MCL_p=*.png
+FINAL_STATE_VectorizedMCL_p=*.png
+ScalingOfMCL.png
